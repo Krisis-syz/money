@@ -2,6 +2,7 @@
 let allSources = [];
 let allRecords = [];
 let currentMonth = getCurrentYearMonth();
+let totalMonth = '';   // 顶部总资产卡当前查看月（默认 = 最近完整数据月）
 let trendMode = 'total';
 let chartRange = '1y';
 let trendChart = null;
@@ -28,6 +29,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   allSources = await fundApi.getSources();
   allRecords = await fundApi.getAllRecords();
+
+  // 默认定位到最近有完整数据的月份（与首页回退策略一致），各模块可再单独切换
+  const defMonth = defaultSnapshotMonth();
+  totalMonth = defMonth;
+  categoryMonth = defMonth;
+  loanMonth = defMonth;
+  assetMonth = defMonth;
 
   renderTotalCard();
   renderTrendChart();
@@ -88,6 +96,74 @@ function getSourceAmount(sourceId, ym) {
   return records.length > 0 ? records[records.length - 1].amount : 0;
 }
 
+// ============ 快照月（回退到最近有数据/完整月）辅助 ============
+function distinctDataMonths() {
+  return [...new Set(allRecords.map(r => r.yearMonth))].sort();
+}
+
+function isCompleteMonth(ym) {
+  const active = allSources.filter(s => (s.type || '流动') !== '借贷');
+  return active.length > 0 && active.every(s => allRecords.some(r => r.sourceId === s.id && r.yearMonth === ym));
+}
+
+// 顶部卡片默认月 = 真实当前月及以前最近的完整月；无完整月则退到最近有记录月；无数据则当前月
+function defaultSnapshotMonth() {
+  const months = distinctDataMonths().filter(m => m <= currentMonth);
+  if (months.length === 0) return currentMonth;
+  const desc = months.slice().reverse();
+  return desc.find(isCompleteMonth) || desc[0];
+}
+
+// 涨跌对比基准月 = 严格早于 ym 的最近完整月；无则最近有记录月
+function snapshotPrevOf(ym) {
+  const months = distinctDataMonths().filter(m => m < ym);
+  if (months.length === 0) return null;
+  const desc = months.slice().reverse();
+  return desc.find(isCompleteMonth) || desc[0];
+}
+
+// 某资产在 ym 时点的取值：最近一条 year_month <= ym（跨月回退）
+function valueAt(sourceId, ym) {
+  let best = null;
+  for (const r of allRecords) {
+    if (r.sourceId === sourceId && r.yearMonth <= ym) {
+      if (!best || r.yearMonth > best.yearMonth) best = r;
+    }
+  }
+  return best ? best.amount : 0;
+}
+
+function totalAt(ym) {
+  let t = 0;
+  allSources.forEach(s => { if ((s.type || '流动') !== '借贷') t += valueAt(s.id, ym); });
+  return t;
+}
+
+function loanAt(ym) {
+  let t = 0;
+  allSources.forEach(s => { if ((s.type || '流动') === '借贷') t += Math.abs(valueAt(s.id, ym)); });
+  return t;
+}
+
+function typeTotalsAt(ym) {
+  const map = { '流动': 0, '基金': 0, '股票': 0 };
+  allSources.forEach(s => {
+    if ((s.type || '流动') === '借贷') return;
+    const amt = valueAt(s.id, ym);
+    const t = s.type || '流动';
+    if (map[t] !== undefined) map[t] += amt;
+    else map['流动'] += amt;
+  });
+  return map;
+}
+
+// 顶部卡片可选月份：有数据的月份（含当前查看月，便于弹层高亮）
+function totalMonthList() {
+  const list = distinctDataMonths();
+  if (!list.includes(totalMonth)) list.push(totalMonth);
+  return list.sort();
+}
+
 function filterByRange(data) {
   if (chartRange === 'all') return data;
   const now = new Date();
@@ -97,45 +173,69 @@ function filterByRange(data) {
   return data.filter(d => d.month >= cutoffStr);
 }
 
-// ============ 总资产卡片 ============
+// ============ 总资产卡片（回退到所选数据月，支持月份切换） ============
 function renderTotalCard() {
-  const total = getMonthTotal(currentMonth);
-  const prev = getMonthTotal(getPrevMonth(currentMonth));
-  const diff = total - prev;
-
-  document.getElementById('totalAmount').textContent = '¥' + fmtNum(total);
-
+  const amountEl = document.getElementById('totalAmount');
   const pnlEl = document.getElementById('totalPnl');
-  if (prev > 0 || total > 0) {
-    pnlEl.textContent = (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff)) + '    本月';
+  const tagsEl = document.getElementById('totalTags');
+  const subEl = document.getElementById('totalSub');
+  const monthTextEl = document.getElementById('totalMonthText');
+  if (monthTextEl) monthTextEl.textContent = totalMonth;
+
+  const total = totalAt(totalMonth);
+  const prevM = snapshotPrevOf(totalMonth);
+  const prevTotal = prevM !== null ? totalAt(prevM) : null;
+
+  amountEl.textContent = '¥' + fmtNum(total);
+
+  if (prevM !== null && prevTotal !== null) {
+    const diff = total - prevTotal;
+    pnlEl.textContent = '本月 ' + (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff));
     pnlEl.style.color = diff >= 0 ? '#ef4444' : '#22c55e';
+    pnlEl.style.display = '';
   } else {
-    pnlEl.textContent = '暂无数据';
-    pnlEl.style.color = '';
+    pnlEl.textContent = '';
+    pnlEl.style.display = 'none';
   }
 
-  const tagsEl = document.getElementById('totalTags');
-  if (allSources.length === 0) { tagsEl.innerHTML = ''; return; }
+  if (allSources.length > 0) {
+    const typeMap = typeTotalsAt(totalMonth);
+    tagsEl.innerHTML = Object.entries(typeMap).map(([name, amt]) => {
+      const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0.0';
+      return `<div class="asset-tag"><span style="color:${TYPE_COLORS[name]}">●</span> ${name} <span class="asset-tag-val">${pct}%</span></div>`;
+    }).join('');
+  } else {
+    tagsEl.innerHTML = '';
+  }
 
-  const typeMap = getTypeTotals(currentMonth);
-  tagsEl.innerHTML = Object.entries(typeMap).map(([name, amt]) => {
-    const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0.0';
-    return `<div class="asset-tag"><span style="color:${TYPE_COLORS[name]}">●</span> ${name} <span class="asset-tag-val">${pct}%</span></div>`;
-  }).join('');
-
-  let loanTotal = 0;
-  allSources.forEach(s => {
-    if (s.type === '借贷') {
-      loanTotal += Math.abs(getSourceAmount(s.id, currentMonth));
-    }
-  });
-  const subEl = document.getElementById('totalSub');
+  const loanTotal = loanAt(totalMonth);
   if (loanTotal > 0) {
     const net = total - loanTotal;
     subEl.innerHTML = '净资产：¥' + fmtNum(net) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;负债：¥' + fmtNum(loanTotal);
     subEl.style.display = '';
   } else {
     subEl.style.display = 'none';
+  }
+}
+
+function changeTotalMonth(delta) {
+  const list = totalMonthList();
+  let idx = list.indexOf(totalMonth);
+  if (idx === -1) idx = list.length - 1;
+  const ni = Math.min(Math.max(idx + delta, 0), list.length - 1);
+  if (ni !== idx) {
+    totalMonth = list[ni];
+    renderTotalCard();
+  }
+}
+
+function openTotalMonthPicker() {
+  if (window.MonthPicker) {
+    window.MonthPicker.open({
+      months: totalMonthList(),
+      selected: totalMonth,
+      onSelect: (ym) => { totalMonth = ym; renderTotalCard(); }
+    });
   }
 }
 

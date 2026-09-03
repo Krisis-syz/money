@@ -85,6 +85,17 @@
       padding: 3px 10px;
       border-radius: 20px;
       background: rgba(255,255,255,0.15);
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .total-data-month {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
     }
 
     .total-pnl.up { color: #34d399; }
@@ -563,6 +574,21 @@
     .record-status.filled { background: rgba(var(--primary-rgb),0.12); color: var(--primary); }
     .record-status.empty { background: rgba(239,68,68,0.1); color: #ef4444; }
 
+    .record-month-nav { display: flex; align-items: center; gap: 6px; }
+    .record-month-btn {
+      width: 28px; height: 28px; border: none; border-radius: 9px;
+      background: rgba(var(--primary-rgb),0.1); color: var(--accent);
+      font-size: .72rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .record-month-btn:active { background: rgba(var(--primary-rgb),0.2); }
+    .record-month-select {
+      font-size: .75rem; color: var(--accent); font-weight: 600;
+      padding: 4px 10px; background: rgba(var(--primary-rgb),0.08);
+      border-radius: 9px; cursor: pointer; white-space: nowrap;
+    }
+    .record-month-select:active { background: rgba(var(--primary-rgb),0.15); }
+
     .save-record-btn {
       width: 100%;
       padding: 13px;
@@ -704,8 +730,9 @@
     <div class="total-card" id="totalCard" onclick="location.href='total.html'" style="cursor:pointer;">
       <div class="total-top">
         <span class="total-label">总资产 (CNY)</span>
-        <span class="total-pnl" id="monthPnl">本月 +0.00</span>
+        <span class="total-pnl" id="monthPnl">本月 --</span>
       </div>
+      <div class="total-data-month" id="dataMonth">--</div>
       <div class="total-amount" id="totalAmount">¥0.00<span class="total-loan" id="totalLoan" style="display:none;"></span></div>
       <div class="total-tags" id="totalTags"></div>
     </div>
@@ -833,6 +860,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/month-picker.js"></script>
   <script src="js/funds.js"></script>
 </body>
 </html>

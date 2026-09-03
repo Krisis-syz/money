@@ -81,18 +81,34 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 16px;
-    }
-
-    .asset-card-info {
-      flex: 1;
+      margin-bottom: 8px;
     }
 
     .asset-card-label {
       font-size: 0.8rem;
       opacity: 0.85;
-      margin-bottom: 4px;
     }
+
+    .asset-card-label + .asset-card-pnl { margin-left: 12px; }
+
+    .asset-month-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 2px 0 6px;
+    }
+    .asset-month-arrow {
+      width: 24px; height: 24px; border: none; border-radius: 8px;
+      background: rgba(255,255,255,0.2); color: #fff; font-size: .65rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .asset-month-arrow:active { background: rgba(255,255,255,0.35); }
+    .asset-month-label {
+      font-size: .76rem; color: #fff; font-weight: 500;
+      padding: 1px 10px; background: rgba(255,255,255,0.18);
+      border-radius: 9px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    }
+    .asset-month-label:active { background: rgba(255,255,255,0.32); }
 
     .asset-card-amount {
       font-family: 'JetBrains Mono', monospace;
@@ -627,13 +643,16 @@
     <!-- 资产卡片 -->
     <div class="asset-card" id="assetCard">
       <div class="asset-card-top">
-        <div class="asset-card-info">
-          <div class="asset-card-label">总资产 (CNY)</div>
-          <div class="asset-card-amount" id="totalAmount">¥0.00</div>
-          <div class="asset-card-sub" id="totalSub"></div>
-        </div>
+        <div class="asset-card-label">总资产 (CNY)</div>
         <div id="totalPnl" class="asset-card-pnl"></div>
       </div>
+      <div class="asset-month-row">
+        <button class="asset-month-arrow" onclick="changeTotalMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+        <span class="asset-month-label" id="totalMonthText" onclick="openTotalMonthPicker()">--</span>
+        <button class="asset-month-arrow" onclick="changeTotalMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <div class="asset-card-amount" id="totalAmount">¥0.00</div>
+      <div class="asset-card-sub" id="totalSub"></div>
       <div class="asset-card-tags" id="totalTags"></div>
     </div>
 
@@ -743,6 +762,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/month-picker.js"></script>
   <script src="js/total.js"></script>
 </body>
 </html>

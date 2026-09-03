@@ -3,6 +3,7 @@ let allSources = [];
 let allRecords = [];
 let currentReport = null;
 let reportMonth = '';
+let chartMonth = '';   // 图表数据对齐的月份（历史查看时与 reportMonth 可不同）
 let questions = [];
 
 // ============ 工具函数 ============
@@ -55,6 +56,64 @@ function getCategoryTotal(type, ym) {
   return total;
 }
 
+// ============ 月份选择辅助 ============
+function dataMonths() {
+  return [...new Set(allRecords.map(r => r.yearMonth))].sort();
+}
+
+// 可选月份：最早有数据月 .. 真实当前月（含当前月，即使当月还没录数据，也能生成当月报告）
+function aiMonthList() {
+  const dm = dataMonths();
+  const current = getCurrentYearMonth();
+  let minM = dm.length > 0 ? dm[0] : current;
+  if (minM > current) minM = current;
+  const [y0, m0] = minM.split('-').map(Number);
+  const [y1, m1] = current.split('-').map(Number);
+  const list = [];
+  const d = new Date(y0, m0 - 1, 1);
+  const end = new Date(y1, m1 - 1, 1);
+  while (d <= end) {
+    list.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    d.setMonth(d.getMonth() + 1);
+  }
+  return list;
+}
+
+function updateAiMonthLabel() {
+  const el = document.getElementById('aiMonthLabel');
+  if (el) el.textContent = fmtMonth(reportMonth);
+}
+
+function openAiMonthPicker() {
+  if (!window.MonthPicker) return;
+  window.MonthPicker.open({
+    months: aiMonthList(),
+    selected: reportMonth,
+    onSelect: (ym) => selectAiMonth(ym)
+  });
+}
+
+function changeAiMonth(delta) {
+  const list = aiMonthList();
+  let idx = list.indexOf(reportMonth);
+  if (idx === -1) idx = list.length - 1;
+  const ni = Math.min(Math.max(idx + delta, 0), list.length - 1);
+  if (ni !== idx) selectAiMonth(list[ni]);
+}
+
+async function selectAiMonth(ym) {
+  if (ym === reportMonth) return;
+  reportMonth = ym;
+  updateAiMonthLabel();
+  questions = calcQuestions();
+  try {
+    currentReport = await fundApi.getReport(reportMonth);
+  } catch (e) {
+    currentReport = null;
+  }
+  renderPage();
+}
+
 function simpleMarkdown(text) {
   if (!text) return '';
 
@@ -103,9 +162,10 @@ function parseChartMarkers(text) {
   return { html, charts };
 }
 
-// 渲染所有图表（带兜底机制）
-function renderCharts(charts) {
+// 渲染所有图表（带兜底机制）；rootEl 限定查找范围，避免与页面其它图表 ID 冲突
+function renderCharts(charts, rootEl) {
   if (!charts || charts.length === 0) return;
+  const root = rootEl || document;
 
   // 尝试加载 Chart.js（如果未加载）
   if (typeof Chart === 'undefined') {
@@ -113,14 +173,16 @@ function renderCharts(charts) {
     return;
   }
 
-  // 生成月份范围标题
-  const now = new Date();
-  const startMonth = new Date(now.getFullYear(), now.getMonth() - 11, 1);
-  const titleRange = `${startMonth.getFullYear()}年${startMonth.getMonth() + 1}月 - ${now.getFullYear()}年${now.getMonth() + 1}月`;
+  // 生成月份范围标题（以 chartMonth 为终点，历史查看时与当前日期无关）
+  const baseYm = chartMonth || getCurrentYearMonth();
+  const [by, bm] = baseYm.split('-').map(Number);
+  const endDate = new Date(by, bm - 1, 1);
+  const startMonth = new Date(by, bm - 1 - 11, 1);
+  const titleRange = `${startMonth.getFullYear()}年${startMonth.getMonth() + 1}月 - ${endDate.getFullYear()}年${endDate.getMonth() + 1}月`;
 
   charts.forEach(chart => {
     try {
-      const container = document.querySelector(`[data-chart-id="${chart.id}"]`);
+      const container = root.querySelector(`[data-chart-id="${chart.id}"]`);
       if (!container) return;
 
       // 根据类型生成标题
@@ -135,9 +197,9 @@ function renderCharts(charts) {
           title = `${titleRange}总资产趋势图`;
         }
       } else if (chart.type === 'pie') {
-        title = `${now.getFullYear()}年${now.getMonth() + 1}月资产分布`;
+        title = `${endDate.getFullYear()}年${endDate.getMonth() + 1}月资产分布`;
       } else if (chart.type === 'bar') {
-        title = `${now.getFullYear()}年${now.getMonth() + 1}月资产明细`;
+        title = `${endDate.getFullYear()}年${endDate.getMonth() + 1}月资产明细`;
       }
 
       // 添加标题
@@ -172,8 +234,8 @@ function renderCharts(charts) {
       }
     } catch (e) {
       console.error('图表渲染失败:', e);
-      // 兜底：显示错误提示，不阻碍后续内容
-      const container = document.querySelector(`[data-chart-id="${chart.id}"]`);
+      // 兜底：清空占位，不阻碍后续内容
+      const container = root.querySelector(`[data-chart-id="${chart.id}"]`);
       if (container) {
         container.innerHTML = '';
       }
@@ -185,10 +247,12 @@ function renderCharts(charts) {
 function renderTrendChart(canvas, assetId) {
   const labels = [];
   const data = [];
-  const now = new Date();
+  const baseYm = chartMonth || getCurrentYearMonth();
+  const [by, bm] = baseYm.split('-').map(Number);
+  const endDate = new Date(by, bm - 1, 1);
 
   for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(endDate.getFullYear(), endDate.getMonth() - i, 1);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     labels.push(`${d.getMonth() + 1}月`);
 
@@ -249,7 +313,7 @@ function renderPieChart(canvas) {
   const typeColors = { '流动': themeColors.流动, '基金': themeColors.基金, '股票': themeColors.股票 };
 
   allSources.forEach(s => {
-    const amt = getAmountForMonth(s.id, reportMonth);
+    const amt = getAmountForMonth(s.id, chartMonth || reportMonth);
     const t = s.type || '流动';
     if (typeMap[t] !== undefined) typeMap[t] += amt;
     else typeMap['流动'] += amt;
@@ -330,7 +394,7 @@ function renderBarChart(canvas) {
   const items = allSources
     .map((s, i) => ({
       name: s.name,
-      amount: getAmountForMonth(s.id, reportMonth),
+      amount: getAmountForMonth(s.id, chartMonth || reportMonth),
       color: COLORS[i % COLORS.length]
     }))
     .filter(i => i.amount > 0)
@@ -387,11 +451,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   await waitForSupabase();
   if (!(await requireAuth())) return;
 
-  const current = getCurrentYearMonth();
-  reportMonth = current;
-
   allSources = await fundApi.getSources();
   allRecords = await fundApi.getAllRecords();
+
+  // 默认生成真实当前月（与旧行为一致），历史月份可通过顶部选择器切换
+  reportMonth = getCurrentYearMonth();
+  chartMonth = reportMonth;
+  updateAiMonthLabel();
 
   try {
     currentReport = await fundApi.getReport(reportMonth);
@@ -489,6 +555,8 @@ function calcQuestions() {
 
 // ============ 页面渲染 ============
 function renderPage() {
+  // 主内容图表的月份与当前报告月对齐（历史弹窗查看会单独临时改 chartMonth）
+  chartMonth = reportMonth;
   const hasReport = currentReport && currentReport.status === 'completed' && currentReport.report_text;
 
   // 状态条
@@ -559,7 +627,7 @@ function renderReport(container) {
   `;
 
   // 渲染图表（带兜底机制）
-  renderCharts(charts);
+  renderCharts(charts, container);
 }
 
 // ============ 生成报告 ============
@@ -605,11 +673,12 @@ function buildAIPrompt(userInput) {
   const diff = curTotal - prevTotal;
   const diffPct = prevTotal > 0 ? ((diff / prevTotal) * 100).toFixed(1) : '0.0';
 
-  // 近12个月总资产
+  // 近12个月总资产（以报告月为终点，保证历史月份趋势上下文正确）
   const monthlyTotals = [];
-  const now = new Date();
+  const [py, pm] = reportMonth.split('-').map(Number);
+  const endDate = new Date(py, pm - 1, 1);
   for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(endDate.getFullYear(), endDate.getMonth() - i, 1);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     monthlyTotals.push(`${ym}: ¥${fmtNum(getMonthTotal(ym))}`);
   }
@@ -757,6 +826,9 @@ async function viewReport(yearMonth) {
     const report = reports.find(r => r.year_month === yearMonth);
     if (!report) return;
 
+    // 图表数据按所查看报告的月份对齐，而非当前系统日期
+    chartMonth = yearMonth;
+
     // 解析图表标记
     const { html: chartHtml, charts } = parseChartMarkers(report.report_text);
     const reportHtml = simpleMarkdown(chartHtml);
@@ -766,7 +838,7 @@ async function viewReport(yearMonth) {
     document.getElementById('viewReportModal').classList.add('show');
 
     // 渲染图表（带兜底机制）
-    renderCharts(charts);
+    renderCharts(charts, document.getElementById('viewReportContent'));
   } catch (e) {
     showToast('加载失败', true);
   }

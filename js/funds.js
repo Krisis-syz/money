@@ -1,7 +1,8 @@
 // ============ 全局状态 ============
 let allSources = [];
 let allRecords = [];
-let currentMonth = getCurrentYearMonth();
+let currentMonth = getCurrentYearMonth();   // 真实当前月（不可选未来，首页角标基准）
+let recordMonth = getCurrentYearMonth();    // 记录页当前所选月份（默认本月，可选历史）
 let sortAsc = true;
 let longPressTimer = null;
 let longPressSourceId = null;
@@ -84,28 +85,45 @@ function renderAssets() {
 }
 
 function renderTotalCard() {
-  const total = getMonthTotal(currentMonth, true);
-  const prev = getMonthTotal(getPrevMonth(currentMonth), true);
-  const diff = total - prev;
-
   const amountEl = document.getElementById('totalAmount');
-  amountEl.childNodes[0].textContent = '¥' + fmtNum(total);
-
   const pnlEl = document.getElementById('monthPnl');
-  if (prev > 0 || total > 0) {
-    pnlEl.textContent = (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff)) + '    本月';
-    pnlEl.className = 'total-pnl';
-    pnlEl.style.color = diff >= 0 ? '#ef4444' : '#22c55e';
-  } else {
-    pnlEl.textContent = '暂无数据';
-    pnlEl.className = 'total-pnl';
+  const tagsEl = document.getElementById('totalTags');
+  const loanEl = document.getElementById('totalLoan');
+  const monthEl = document.getElementById('dataMonth');
+
+  const sm = snapshotMonth();
+  if (!sm) {
+    amountEl.childNodes[0].textContent = '¥0.00';
+    if (monthEl) monthEl.textContent = '暂无数据';
+    pnlEl.textContent = '';
     pnlEl.style.color = '';
+    pnlEl.style.display = 'none';
+    if (tagsEl) tagsEl.innerHTML = '';
+    if (loanEl) loanEl.style.display = 'none';
+    return;
+  }
+
+  const total = totalAt(sm);
+  const prevM = snapshotPrev(sm);
+  const prevTotal = prevM ? totalAt(prevM) : null;
+
+  amountEl.childNodes[0].textContent = '¥' + fmtNum(total);
+  if (monthEl) monthEl.textContent = sm;
+
+  if (prevM && prevTotal !== null) {
+    const diff = total - prevTotal;
+    pnlEl.textContent = '本月 ' + (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff));
+    pnlEl.style.color = diff >= 0 ? '#ef4444' : '#22c55e';
+    pnlEl.style.display = '';
+  } else {
+    pnlEl.textContent = '';
+    pnlEl.style.color = '';
+    pnlEl.style.display = 'none';
   }
 
   // 资产大类标签（排除借贷）
-  const tagsEl = document.getElementById('totalTags');
   if (allSources.length === 0) {
-    tagsEl.innerHTML = '';
+    if (tagsEl) tagsEl.innerHTML = '';
     return;
   }
 
@@ -114,7 +132,7 @@ function renderTotalCard() {
   const typeColors = { '流动': themeColors.流动, '基金': themeColors.基金, '股票': themeColors.股票 };
   allSources.forEach(s => {
     if (s.type === '借贷') return;
-    const amt = getAmountForMonth(s.id, currentMonth);
+    const amt = valueAt(s.id, sm);
     const t = s.type || '流动';
     if (typeMap[t] !== undefined) typeMap[t] += amt;
     else typeMap['流动'] += amt;
@@ -128,11 +146,8 @@ function renderTotalCard() {
   // 借贷总额
   let loanTotal = 0;
   allSources.forEach(s => {
-    if (s.type === '借贷') {
-      loanTotal += Math.abs(getAmountForMonth(s.id, currentMonth));
-    }
+    if (s.type === '借贷') loanTotal += Math.abs(valueAt(s.id, sm));
   });
-  const loanEl = document.getElementById('totalLoan');
   if (loanTotal > 0) {
     loanEl.textContent = '（负债：¥' + fmtNum(loanTotal) + '）';
     loanEl.style.display = '';
@@ -149,14 +164,17 @@ function renderAssetGrid() {
     return;
   }
 
+  const sm = snapshotMonth();
+  const prevM = sm ? snapshotPrev(sm) : null;
+
   const items = allSources.map((s, i) => {
-    const total = getAmountForMonth(s.id, currentMonth);
-    const prev = getAmountForMonth(s.id, getPrevMonth(currentMonth));
-    const diff = total - prev;
-    let pnlClass = 'flat', pnlText = '本月 +0';
-    if (prev > 0 || total > 0) {
-      pnlClass = diff >= 0 ? 'up' : 'down';
-      pnlText = '本月 ' + (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff));
+    const total = sm ? valueAt(s.id, sm) : 0;
+    const prev = prevM ? valueAt(s.id, prevM) : null;
+    let pnlClass = 'flat', pnlText = '';
+    if (prev !== null) {
+      const diff = total - prev;
+      pnlClass = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+      pnlText = diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff);
     }
     return { ...s, total, pnlClass, pnlText, color: COLORS[i % COLORS.length], icon: s.icon || ICONS[i % ICONS.length], idx: i };
   });
@@ -357,17 +375,22 @@ function renderRecordPage() {
   }
 
   const items = allSources.map(s => {
-    const records = allRecords.filter(r => r.sourceId === s.id && r.yearMonth === currentMonth);
+    const records = allRecords.filter(r => r.sourceId === s.id && r.yearMonth === recordMonth);
     const hasRecord = records.length > 0;
     const amount = hasRecord ? records[records.length - 1].amount : '';
     return { ...s, hasRecord, amount };
   });
 
+  const isBackfill = recordMonth < currentMonth;
   container.innerHTML = `
     <div class="record-section">
       <div class="record-header">
-        <div class="record-title">本月记录</div>
-        <div class="record-month">${currentMonth}</div>
+        <div class="record-title">${isBackfill ? '历史记录' : '本月记录'}</div>
+        <div class="record-month-nav">
+          <button class="record-month-btn" onclick="changeRecordMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="record-month-select" onclick="openRecordMonthPicker()">${recordMonth}</span>
+          <button class="record-month-btn" onclick="changeRecordMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
       </div>
       <div class="record-grid">
         ${items.map(item => `
@@ -381,9 +404,30 @@ function renderRecordPage() {
           </div>
         `).join('')}
       </div>
-      <button class="save-record-btn" onclick="saveMonthRecords()">保存本月记录</button>
+      <button class="save-record-btn" onclick="saveMonthRecords()">保存记录</button>
     </div>
   `;
+}
+
+function changeRecordMonth(delta) {
+  const [y, m] = recordMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (next > currentMonth) { alert('不能选择未来的时间'); return; }
+  const list = recordMonthList();
+  if (next < list[0]) { alert('已到最早记录月份'); return; }
+  recordMonth = next;
+  renderRecordPage();
+}
+
+function openRecordMonthPicker() {
+  if (window.MonthPicker) {
+    window.MonthPicker.open({
+      months: recordMonthList(),
+      selected: recordMonth,
+      onSelect: (ym) => { recordMonth = ym; renderRecordPage(); }
+    });
+  }
 }
 
 async function saveMonthRecords() {
@@ -420,7 +464,7 @@ async function saveMonthRecords() {
   }
 
   pendingRecords = records;
-  document.getElementById('confirmText').textContent = userNote || '确认保存本月记录？';
+  document.getElementById('confirmText').textContent = userNote || `确认保存 ${recordMonth} 记录？`;
   document.getElementById('confirmModal').classList.add('show');
 }
 
@@ -439,7 +483,7 @@ async function doSaveRecords() {
   const records = [...pendingRecords];
   hideConfirmModal();
   try {
-    await fundApi.saveRecords(currentMonth, records);
+    await fundApi.saveRecords(recordMonth, records);
     allRecords = await fundApi.getAllRecords();
     updateRecordBadge();
     renderRecordPage();
@@ -551,6 +595,67 @@ function getAmountForMonth(sourceId, ym) {
     return prevRecords.length > 0 ? prevRecords[prevRecords.length - 1].amount : 0;
   }
   return 0;
+}
+
+// ============ 首页展示月（snapshot）辅助 ============
+function distinctDataMonths() {
+  return [...new Set(allRecords.map(r => r.yearMonth))].sort();
+}
+
+function isCompleteMonth(ym) {
+  const active = allSources.filter(s => (s.type || '流动') !== '借贷');
+  return active.length > 0 && active.every(s => allRecords.some(r => r.sourceId === s.id && r.yearMonth === ym));
+}
+
+// 展示快照月 = 真实当前月及以前最近的"完整月"（所有非借贷资产都已记录）；无完整月则退到最近有记录月
+function snapshotMonth() {
+  const months = distinctDataMonths().filter(m => m <= currentMonth);
+  if (months.length === 0) return null;
+  const desc = months.slice().reverse();
+  return desc.find(m => isCompleteMonth(m)) || desc[0];
+}
+
+// 涨跌对比基准月 = 严格早于 ym 的最近完整月；无则最近有记录月
+function snapshotPrev(ym) {
+  const months = distinctDataMonths().filter(m => m < ym);
+  if (months.length === 0) return null;
+  const desc = months.slice().reverse();
+  return desc.find(m => isCompleteMonth(m)) || desc[0];
+}
+
+// 某资产在 ym 时点的取值：取最近一条 year_month <= ym 的记录（跨月回退）
+function valueAt(sourceId, ym) {
+  let best = null;
+  for (const r of allRecords) {
+    if (r.sourceId === sourceId && r.yearMonth <= ym) {
+      if (!best || r.yearMonth > best.yearMonth) best = r;
+    }
+  }
+  return best ? best.amount : 0;
+}
+
+// ym 时点非借贷资产合计
+function totalAt(ym) {
+  let t = 0;
+  allSources.forEach(s => { if ((s.type || '流动') === '借贷') return; t += valueAt(s.id, ym); });
+  return t;
+}
+
+// 记录页可选月份范围：[最早有数据月 .. 真实当前月]，补录历史或填当月
+function recordMonthList() {
+  const dm = distinctDataMonths();
+  let minM = dm.length > 0 ? dm[0] : currentMonth;
+  if (minM > currentMonth) minM = currentMonth;
+  const list = [];
+  const [y0, m0] = minM.split('-').map(Number);
+  const [y1, m1] = currentMonth.split('-').map(Number);
+  const d = new Date(y0, m0 - 1, 1);
+  const end = new Date(y1, m1 - 1, 1);
+  while (d <= end) {
+    list.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    d.setMonth(d.getMonth() + 1);
+  }
+  return list;
 }
 
 function fmtNum(n) {

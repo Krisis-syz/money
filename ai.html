@@ -59,6 +59,42 @@
     }
     .history-btn:active { background: rgba(148,111,178,0.08); }
 
+    /* ========== 报告月份选择 ========== */
+    .ai-month-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ai-month-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(var(--primary-rgb),0.1);
+      color: var(--accent);
+      font-size: .78rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ai-month-btn:active { background: rgba(var(--primary-rgb),0.2); }
+    .ai-month-label {
+      min-width: 120px;
+      text-align: center;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 5px 14px;
+      background: rgba(var(--primary-rgb),0.08);
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .ai-month-label:active { background: rgba(var(--primary-rgb),0.15); }
+
     /* ========== 状态提示条 ========== */
     .status-bar {
       display: flex;
@@ -541,6 +577,13 @@
       <button class="history-btn" onclick="showHistoryModal()">历史报告</button>
     </div>
 
+    <!-- 报告月份选择 -->
+    <div class="ai-month-row">
+      <button class="ai-month-btn" onclick="changeAiMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+      <span class="ai-month-label" id="aiMonthLabel" onclick="openAiMonthPicker()">--</span>
+      <button class="ai-month-btn" onclick="changeAiMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
     <!-- 状态提示条 -->
     <div class="status-bar" id="statusBar">
       <div class="status-dot" id="statusDot"></div>
@@ -599,6 +642,7 @@
   </nav>
 
   <script src="js/api.js"></script>
+  <script src="js/month-picker.js"></script>
   <script src="js/ai.js"></script>
 </body>
 </html>
