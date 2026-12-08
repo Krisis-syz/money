@@ -169,6 +169,7 @@ const fundApi = {
   },
 
   saveReport: async (yearMonth, questions, userInput, reportText, status) => {
+    if (!reportText || !String(reportText).trim()) throw new Error('报告内容为空，未保存');
     const sb = getSupabase();
     const user = await getCurrentUser();
     const { error } = await sb.from('fund_reports').upsert({

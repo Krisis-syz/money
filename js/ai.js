@@ -48,6 +48,19 @@ function getMonthTotal(ym) {
   return total;
 }
 
+function getMonthLoan(ym) {
+  let total = 0;
+  allSources.forEach(s => {
+    if (s.type !== '借贷') return;
+    total += Math.abs(getAmountForMonth(s.id, ym));
+  });
+  return total;
+}
+
+function getMonthNet(ym) {
+  return getMonthTotal(ym) - getMonthLoan(ym);
+}
+
 function getCategoryTotal(type, ym) {
   let total = 0;
   allSources.filter(s => (s.type || '流动') === type).forEach(s => {
@@ -196,6 +209,8 @@ function renderCharts(charts, rootEl) {
         } else {
           title = `${titleRange}总资产趋势图`;
         }
+      } else if (chart.type === 'net') {
+        title = `${titleRange}净资产趋势图`;
       } else if (chart.type === 'pie') {
         title = `${endDate.getFullYear()}年${endDate.getMonth() + 1}月资产分布`;
       } else if (chart.type === 'bar') {
@@ -222,6 +237,9 @@ function renderCharts(charts, rootEl) {
         case 'trend':
           renderTrendChart(canvas, chart.param);
           break;
+        case 'net':
+          renderTrendChart(canvas, null, true);
+          break;
         case 'pie':
           renderPieChart(canvas);
           break;
@@ -243,8 +261,8 @@ function renderCharts(charts, rootEl) {
   });
 }
 
-// 渲染趋势图（近12月总资产）
-function renderTrendChart(canvas, assetId) {
+// 渲染趋势图（近12月总资产 / 净资产 / 单资产）
+function renderTrendChart(canvas, assetId, isNet) {
   const labels = [];
   const data = [];
   const baseYm = chartMonth || getCurrentYearMonth();
@@ -256,7 +274,9 @@ function renderTrendChart(canvas, assetId) {
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     labels.push(`${d.getMonth() + 1}月`);
 
-    if (assetId) {
+    if (isNet) {
+      data.push(getMonthNet(ym));
+    } else if (assetId) {
       data.push(getAmountForMonth(assetId, ym));
     } else {
       data.push(getMonthTotal(ym));
@@ -268,7 +288,7 @@ function renderTrendChart(canvas, assetId) {
     data: {
       labels,
       datasets: [{
-        label: assetId ? '资产趋势' : '总资产趋势',
+        label: isNet ? '净资产趋势' : (assetId ? '资产趋势' : '总资产趋势'),
         data,
         borderColor: getThemeColors().primary,
         backgroundColor: `rgba(${hexToRgb(getThemeColors().primary)},0.1)`,
@@ -645,7 +665,8 @@ async function generateReport() {
     // 构建 prompt 并调用 AI
     const prompt = buildAIPrompt(userInput);
     const result = await fundApi.generateReport(prompt);
-    const reportText = result.reportText;
+    const reportText = (result && result.reportText ? String(result.reportText) : '').trim();
+    if (!reportText) throw new Error('AI 未返回报告内容，请重试');
 
     // 保存报告
     await fundApi.saveReport(reportMonth, questions, userInput, reportText, 'completed');
@@ -673,14 +694,16 @@ function buildAIPrompt(userInput) {
   const diff = curTotal - prevTotal;
   const diffPct = prevTotal > 0 ? ((diff / prevTotal) * 100).toFixed(1) : '0.0';
 
-  // 近12个月总资产（以报告月为终点，保证历史月份趋势上下文正确）
+  // 近12个月总资产/净资产（以报告月为终点，保证历史月份趋势上下文正确）
   const monthlyTotals = [];
+  const monthlyNets = [];
   const [py, pm] = reportMonth.split('-').map(Number);
   const endDate = new Date(py, pm - 1, 1);
   for (let i = 11; i >= 0; i--) {
     const d = new Date(endDate.getFullYear(), endDate.getMonth() - i, 1);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     monthlyTotals.push(`${ym}: ¥${fmtNum(getMonthTotal(ym))}`);
+    monthlyNets.push(`${ym}: ¥${fmtNum(getMonthNet(ym))}`);
   }
 
   // 分类数据
@@ -731,6 +754,8 @@ function buildAIPrompt(userInput) {
 - 上月净资产：¥${fmtNum(prevNet)}
 - 近12个月正资产：
 ${monthlyTotals.map(t => '  ' + t).join('\n')}
+- 近12个月净资产：
+${monthlyNets.map(t => '  ' + t).join('\n')}
 - 环比变动：${diffPct}%
 - 资产分类数据（类别+金额+占比，含上月数据及对比）：
 ${categories}
@@ -746,8 +771,9 @@ ${userInputText}
 
 # 强制输出规范
 1. 全文使用标准 Markdown，所有章节使用 ## 二级标题。
-2. 必须插入三个图表标签，**单独一行、前后空行**，顺序固定：
+2. 必须插入四个图表标签，**单独一行、前后空行**，顺序固定：
    - [chart:trend] 放在资产总览的总趋势图 // 近12月总资产趋势图
+   - [chart:net] 紧跟在 [chart:trend] 之后 // 近12月净资产趋势图
    - [chart:pie] 放在资产结构分析 // 资产分布占比（流动等三类的饼状图）
    - [chart:bar] 可以放在资产明细分析 // 各资产横向柱状图（对应总资产详情-资产明细里的柱状图）
    - [chart:trend:资产ID] 某资产趋势图，可在分析具体资产时使用。例如：[chart:trend:40e632a3-1ade-47c7-ae74-2ad8acf3caa6]
@@ -758,9 +784,11 @@ ${userInputText}
 
 # 固定报告结构（严格按此输出）
 ## 一、月度资产总览
-一段话概括本月总资产、环比涨跌、整体财务状态（增值/缩水/平稳）。
+一段话概括本月总资产、净资产、环比涨跌、整体财务状态（增值/缩水/平稳）。
 
 [chart:trend]
+
+[chart:net]
 
 ## 二、资产结构分析
 根据三个分类占比数据，必须用Markdown的表格形式展示，并分析本月资产配置风格：保守 / 均衡 / 偏激进。
@@ -893,7 +921,8 @@ async function regenerateFromEdit() {
     // 构建 prompt 并调用 AI
     const prompt = buildAIPrompt(userInput);
     const result = await fundApi.generateReport(prompt);
-    const reportText = result.reportText;
+    const reportText = (result && result.reportText ? String(result.reportText) : '').trim();
+    if (!reportText) throw new Error('AI 未返回报告内容，请重试');
 
     await fundApi.saveReport(reportMonth, questions, userInput, reportText, 'completed');
 
