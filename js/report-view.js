@@ -116,7 +116,13 @@ const ReportView = (()=>{
         ${periods.slice().reverse().map(item => `<tr><td>${item.date}</td>${item.complete ?
           `<td>${money(item.total)}</td><td>${money(item.debt)}</td><td>${money(item.net)}</td><td>${percent(item.leverage)}</td>` :
           '<td colspan="4">记录不完整</td>'}</tr>`).join('')}</tbody></table></div></details>
-      ${report ? `<article class="panel analysis" id="reading"><h2>AI 月度解读</h2>${markdown(report.report_text)}</article>` : ''}`;
+      ${report ? `<article class="panel analysis" id="reading">
+        <div class="reading-body">
+          <h2><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 3Q14 15 26 16Q14 17 13 29Q12 17 0 16Q12 15 13 3M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0"/></svg>
+            AI 月度解读<time datetime="${month}">${month}</time></h2>
+          ${markdown(report.report_text)}
+        </div>
+      </article>` : ''}`;
   }
 
   function download(data, report) {

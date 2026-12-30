@@ -111,7 +111,9 @@ const AssetReport = (() => {
       用户说明: fields.filter(field => answers[field.id]).map(field => [field.label, answers[field.id]])
     };
     return `请用简体中文撰写个人月度资产复盘，约 400 至 700 字，信息不足时从简。
-只用 Markdown 二级标题、短段落和列表。图表由页面绘制，不输出图表标记、HTML、代码或重复的明细表。
+用 Markdown 二级标题区分以下四节。正文分短段落，每段仅用 **加粗** 标出最重要的结论或账户名称，避免整段加粗。
+首段用一到两句话概括本月结论。金额标注元或 ¥，变动值明确标注正负号。主要贡献账户使用无序列表，最后两项行动用 1. 和 2. 编号并加粗行动要点。
+图表由页面绘制，不输出图表标记、HTML、代码或重复的明细表。
 ## 本月结论
 先给出净资产和可比的环比、同比变化，区分总资产变化与负债变化。用近期完整月份说明趋势和转折。
 ## 变化来自哪里
@@ -128,27 +130,77 @@ null 表示未知或不可比，禁止当成零。complete 为 false 时仅列�
 ${JSON.stringify(facts)}`;
   }
 
+  function formatInline(value) {
+    const measure = /(?:[+＋−-]\s*)?[¥￥]\s*[+＋−-]?\s*\d[\d,]*(?:\.\d+)?(?:亿|万)?(?:元)?|(?:[+＋−-]\s*)?\d[\d,]*(?:\.\d+)?\s*(?:个百分点|[%％]|[万亿]元?|元)/g;
+    const formatted = value.replace(/<\/?(?:b|strong)>/gi, '**').replace(/<\/?(?:span|font)\b[^>]*>/gi, '');
+    return formatted.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__)/).map((part, index) => {
+      const emphasis = index % 2 === 1;
+      const content = emphasis ? part.slice(2, -2) : part;
+      const html = escape(content).replace(measure, (amount, start) => {
+        const context = content.slice(0, start);
+        const direction = /^(?:[¥￥]\s*)?[+＋]/.test(amount) ? 'rise' :
+          /^(?:[¥￥]\s*)?[−-]/.test(amount) ? 'fall' :
+          /(?:增长|上涨|上升|增加|提升|涨幅|↑)\s*$/.test(context) ? 'rise' :
+          /(?:减少|下降|下跌|降低|回落|降幅|跌幅|↓)\s*$/.test(context) ? 'fall' : '';
+        return `<span class="figure${direction ? ' ' + direction : ''}">${amount}</span>`;
+      });
+      return emphasis ? `<strong>${html}</strong>` : html;
+    }).join('');
+  }
+
   function markdown(text) {
     const lines = String(text).replace(/\[chart:\w+(?::[^\]\n]+)?\]/gi, '')
-      .replace(/<\/?(?:span|font)\b[^>]*>/gi, '').split(/\r?\n/).map(line => line.trim());
-    const inline = value => escape(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    const cells = line => line.slice(1, -1).split('|').map(cell => inline(cell.trim()));
-    let html = '';
+      .split(/\r?\n/).map(line => line.trim());
+    const cells = line => line.slice(1, -1).split('|').map(cell => formatInline(cell.trim()));
+    const blocks = [];
+    let section = 0;
+    let list = '';
+    let intro = true;
+    function closeList() {
+      if (list) blocks.push(`</${list}>`);
+      list = '';
+    }
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
       if (!line || /^```|^---+$/.test(line)) continue;
-      if (/^\|.*\|$/.test(line) && /^\|[ |:-]+\|$/.test(lines[index + 1])) {
-        html += '<div class="table-scroll"><table><thead><tr><th>' + cells(line).join('</th><th>') + '</th></tr></thead><tbody>';
+      const bullet = line.match(/^(?:([-*+•])\s+|(\d{1,2})(?:\.(?!\d)|[、)）])\s*)(.+)$/);
+      if (bullet) {
+        const tag = bullet[1] ? 'ul' : 'ol';
+        if (list !== tag) {
+          closeList();
+          list = tag;
+          blocks.push(tag === 'ol' ? `<ol start="${Number(bullet[2])}">` : '<ul>');
+        }
+        blocks.push(`<li>${formatInline(bullet[3])}</li>`);
+        intro = false;
+        continue;
+      }
+      closeList();
+      const heading = line.match(/^(#{1,6})\s*(.+)$/);
+      const plainHeading = line.match(/^(?:\*\*)?(本月结论|变化来自哪里|资产结构与负债|下月复盘清单|本月总结|下月建议)(?:\*\*)?[：:]?$/);
+      if (heading || plainHeading) {
+        const title = heading ? heading[2] : plainHeading[1];
+        const label = title.replace(/^\*\*|\*\*$/g, '').replace(/^(?:[一二三四五六七八九十]+、|\d{1,2}[、.]\s+)/, '');
+        const number = String(++section).padStart(2, '0');
+        blocks.push(`<h3><span aria-hidden="true">${number}</span>${formatInline(label)}</h3>`);
+      } else if (/^\|.*\|$/.test(line) && /^\|[ |:-]+\|$/.test(lines[index + 1])) {
+        blocks.push('<div class="table-scroll"><table><thead><tr><th>' + cells(line).join('</th><th>') + '</th></tr></thead><tbody>');
         index++;
         while (/^\|.*\|$/.test(lines[index + 1])) {
-          html += '<tr><td>' + cells(lines[++index]).join('</td><td>') + '</td></tr>';
+          blocks.push('<tr><td>' + cells(lines[++index]).join('</td><td>') + '</td></tr>');
         }
-        html += '</tbody></table></div>';
-      } else if (/^#{1,6}\s/.test(line)) {
-        html += '<h3>' + inline(line.replace(/^#{1,6}\s+/, '')) + '</h3>';
-      } else html += '<p>' + inline(line.replace(/^[-*]\s+/, '• ')) + '</p>';
+        blocks.push('</tbody></table></div>');
+        intro = false;
+      } else if (/^>\s*/.test(line)) {
+        blocks.push(`<blockquote>${formatInline(line.replace(/^>\s*/, ''))}</blockquote>`);
+        intro = false;
+      } else {
+        blocks.push(`<p${intro ? ' class="lead"' : ''}>${formatInline(line)}</p>`);
+        intro = false;
+      }
     }
-    return html;
+    closeList();
+    return blocks.join('');
   }
 
   return { snapshot, analyze, questions, prompt, offset, escape, validMonth, money, signed, tone, ratio, percent, markdown, categories };

@@ -52,9 +52,51 @@
 .reports table {border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px;margin:12px 0}
 .reports :is(td,th) {padding:10px;border-bottom:1px solid #edf0f5;text-align:right}
 .reports :is(td,th):first-child {text-align:left}
-.reports .analysis {line-height:1.95;overflow-wrap:anywhere;scroll-margin-top:16px;break-inside:auto;font-size:15px}
-.reports .analysis h3 {color:var(--ink);margin:20px 0 6px}
-.reports .analysis p {margin:6px 0}
+.reports .analysis {
+  --reading-accent:color-mix(in srgb,var(--ink) 88%,#18203a);
+  padding:clamp(18px,4vw,44px);
+  color:#3b465c;
+  font-size:16px;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+  scroll-margin-top:16px;
+  break-inside:auto;
+}
+.reports .reading-body {max-width:760px;margin:auto}
+.reports .analysis h2 {display:flex;align-items:center;gap:10px;color:#1d263c;font-size:22px;letter-spacing:.02em}
+.reports .analysis h2 svg {width:30px;height:30px;fill:var(--reading-accent)}
+.reports .analysis time {margin-left:auto;color:#727b8f;font:600 13px system-ui;letter-spacing:.06em}
+.reports .analysis h3 {
+  display:flex;align-items:baseline;gap:12px;color:#20283e;
+  margin:28px 0 12px;padding-top:22px;border-top:1px solid #e7eaf1;
+  font-size:18px;line-height:1.5;break-after:avoid;
+}
+.reports .analysis h3:first-of-type {margin-top:20px;padding-top:0;border:0}
+.reports .analysis h3>span:first-child {color:var(--reading-accent);font:700 14px/1.6 system-ui;letter-spacing:.06em}
+.reports .analysis p {margin:10px 0;text-wrap:pretty}
+.reports .analysis .lead,.reports .analysis blockquote {
+  margin:14px 0 18px;padding:16px 20px;background:var(--soft);border-radius:0 12px 12px 0;
+  border-left:3px solid var(--primary);color:#28324a;font-weight:500;
+}
+.reports .analysis .lead {font-size:17px}
+.reports .analysis strong {font-weight:750;color:var(--reading-accent)}
+.reports .analysis .figure {font-weight:700;font-variant-numeric:tabular-nums}
+.reports .analysis .figure:not(.rise,.fall) {color:var(--reading-accent)}
+.reports .analysis .rise {color:#b33545}
+.reports .analysis .fall {color:#08705b}
+.reports .analysis :is(ul,ol) {margin:12px 0 0;padding-inline-start:1.6em}
+.reports .analysis li {padding-left:5px;margin:9px 0;break-inside:avoid}
+.reports .analysis li::marker {color:var(--reading-accent);font-weight:700}
+.reports .analysis ol {padding:5px 18px 5px 42px;background:#f7f8fb;border-radius:14px}
+.reports .analysis th {background:var(--soft);color:var(--reading-accent)}
+.reports .analysis tr:last-child td {border:0}
+@media(max-width:520px) {
+  .reports .analysis {font-size:15px;line-height:1.85}
+  .reports .analysis h2 {font-size:19px}
+  .reports .analysis h3 {font-size:17px;gap:9px;margin-top:22px;padding-top:18px}
+  .reports .analysis .lead,.reports .analysis blockquote {font-size:15px;padding:12px 14px}
+  .reports .analysis ol {padding-inline:32px 12px}
+}
 .reports dialog {border:none;border-radius:18px;width:min(480px,92vw);max-height:85dvh;padding:24px;color:inherit}
 .reports dialog::backdrop {background:#19203670;backdrop-filter:blur(4px)}
 .reports fieldset {padding:0;border:0;min-width:0}
