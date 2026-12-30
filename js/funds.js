@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('recordSection').style.display = '';
       document.getElementById('totalCard').style.display = 'none';
       currentPage = 'history';
+      const selected = sessionStorage.getItem('recordMonth');
+      sessionStorage.removeItem('recordMonth');
+      if (AssetReport.validMonth(selected) && selected <= currentMonth) recordMonth = selected;
     }
   }
 
@@ -85,6 +88,7 @@ function renderAssets() {
 }
 
 function renderTotalCard() {
+  document.getElementById('homeTitle').textContent = '我的资产';
   const amountEl = document.getElementById('totalAmount');
   const pnlEl = document.getElementById('monthPnl');
   const tagsEl = document.getElementById('totalTags');
@@ -92,6 +96,7 @@ function renderTotalCard() {
   const monthEl = document.getElementById('dataMonth');
 
   const sm = snapshotMonth();
+  document.getElementById('reportLink').href = sm ? 'ai.html?month=' + sm : 'ai.html';
   if (!sm) {
     amountEl.childNodes[0].textContent = '¥0.00';
     if (monthEl) monthEl.textContent = '暂无数据';
@@ -112,8 +117,7 @@ function renderTotalCard() {
 
   if (prevM && prevTotal !== null) {
     const diff = total - prevTotal;
-    pnlEl.textContent = '本月 ' + (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff));
-    pnlEl.style.color = diff >= 0 ? '#ef4444' : '#22c55e';
+    pnlEl.textContent = '较 ' + prevM + ' ' + (diff >= 0 ? '+' + fmtNum(diff) : fmtNum(diff));
     pnlEl.style.display = '';
   } else {
     pnlEl.textContent = '';
@@ -138,7 +142,11 @@ function renderTotalCard() {
     else typeMap['流动'] += amt;
   });
 
-  tagsEl.innerHTML = Object.entries(typeMap).map(([name, amt]) => {
+  const strip = total > 0 && Object.values(typeMap).every(value => value >= 0)
+    ? '<div class="weight-strip">' + Object.entries(typeMap).filter(([, value]) => value > 0)
+      .map(([name, value]) => `<span style="background:${typeColors[name]};flex:${value}"></span>`).join('') + '</div>'
+    : '';
+  tagsEl.innerHTML = strip + Object.entries(typeMap).map(([name, amt]) => {
     const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0.0';
     return `<div class="total-tag"><span class="total-tag-dot" style="background:${typeColors[name]}"></span>${name} ${pct}%</div>`;
   }).join('');
@@ -149,12 +157,30 @@ function renderTotalCard() {
     if (s.type === '借贷') loanTotal += Math.abs(valueAt(s.id, sm));
   });
   if (loanTotal > 0) {
-    loanEl.textContent = '（负债：¥' + fmtNum(loanTotal) + '）';
+    loanEl.textContent = '负债 ¥' + fmtNum(loanTotal) + '  ·  净资产 ¥' + fmtNum(total - loanTotal);
     loanEl.style.display = '';
   } else {
     loanEl.style.display = 'none';
   }
 }
+
+function accountIcon(item) {
+  const paths = {
+    流动: 'M4 6V4l14-2v4M3 6h18v15H3zM21 12h-7v4h7',
+    基金: 'M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8',
+    股票: 'M3 18 10 11l4 4 7-9m-7 0h7v7',
+    借贷: 'M3 5h18v14H3zM3 10h18M6 15h4'
+  };
+  const path = Object.hasOwn(paths, item.type) ? paths[item.type] : paths.流动;
+  const icon = /^[\w -]+$/.test(item.icon || '') ? item.icon : 'fa-solid fa-wallet';
+  return `<i class="${icon}"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+document.fonts.ready.then(() => {
+  if ([...document.fonts].some(font => font.family.includes('Font Awesome') && font.status === 'loaded')) {
+    document.body.classList.add('icons-ready');
+  }
+});
 
 function renderAssetGrid() {
   const grid = document.getElementById('assetGrid');
@@ -186,13 +212,13 @@ function renderAssetGrid() {
     <div class="asset-card" data-id="${item.id}" onclick="handleCardClick('${item.id}')" onmousedown="startLongPress('${item.id}')" onmouseup="cancelLongPress()" onmouseleave="cancelLongPress()" ontouchstart="startLongPress('${item.id}')" ontouchend="cancelLongPress()" ontouchcancel="cancelLongPress()" style="cursor:pointer;">
       <div class="asset-info">
         <div class="asset-top-row">
-          <div class="asset-name">${item.name}</div>
+          <div class="asset-name">${AssetReport.escape(item.name)}</div>
           <div class="asset-pnl ${item.pnlClass}">${item.pnlText}</div>
         </div>
         <div class="asset-amount">¥${fmtNum(item.total)}</div>
       </div>
       <div class="asset-icon" style="background:${item.color}18;color:${item.color};">
-        <i class="${item.icon}"></i>
+        ${accountIcon(item)}
       </div>
     </div>
   `).join('');
@@ -201,8 +227,7 @@ function renderAssetGrid() {
 // ============ 排序 ============
 function toggleSort() {
   sortAsc = !sortAsc;
-  const icon = document.querySelector('#sortBtn i');
-  icon.className = sortAsc ? 'fa-solid fa-arrow-down-wide-short' : 'fa-solid fa-arrow-up-wide-short';
+  document.getElementById('sortBtn').textContent = sortAsc ? '金额 ↓' : '金额 ↑';
   renderAssetGrid();
 }
 
@@ -368,6 +393,8 @@ async function confirmDeleteSource() {
 
 // ============ 记录页面 ============
 function renderRecordPage() {
+  document.getElementById('homeTitle').textContent = '余额记录';
+  document.getElementById('reportLink').href = 'ai.html?month=' + recordMonth;
   const container = document.getElementById('recordSection');
   if (allSources.length === 0) {
     container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-pen-to-square"></i><p>请先添加资产</p></div>';
@@ -387,19 +414,20 @@ function renderRecordPage() {
       <div class="record-header">
         <div class="record-title">${isBackfill ? '历史记录' : '本月记录'}</div>
         <div class="record-month-nav">
-          <button class="record-month-btn" onclick="changeRecordMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="record-month-btn" onclick="changeRecordMonth(-1)">‹</button>
           <span class="record-month-select" onclick="openRecordMonthPicker()">${recordMonth}</span>
-          <button class="record-month-btn" onclick="changeRecordMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="record-month-btn" onclick="changeRecordMonth(1)">›</button>
         </div>
       </div>
+      <div class="record-progress" id="recordProgress"></div>
       <div class="record-grid">
         ${items.map(item => `
           <div class="record-card">
             <div class="record-card-top">
-              <div class="record-card-icon"><i class="${item.icon || 'fa-solid fa-wallet'}"></i></div>
+              <div class="record-card-icon">${accountIcon(item)}</div>
               <div class="record-status ${item.hasRecord ? 'filled' : 'empty'}">${item.hasRecord ? '已填写' : '未填写'}</div>
             </div>
-            <div class="record-card-name">${item.name}</div>
+            <div class="record-card-name">${AssetReport.escape(item.name)}</div>
             <input type="text" class="record-input" data-id="${item.id}" placeholder="¥0.00" value="${item.amount !== '' ? item.amount : ''}" readonly inputmode="none" onfocus="this.blur()">
           </div>
         `).join('')}
@@ -407,6 +435,21 @@ function renderRecordPage() {
       <button class="save-record-btn" onclick="saveMonthRecords()">保存记录</button>
     </div>
   `;
+  updateProgress();
+}
+
+function updateProgress() {
+  const inputs = [...document.querySelectorAll('.record-input')];
+  let filled = 0;
+  for (const input of inputs) {
+    const valid = input.value !== '' && Number.isFinite(Number(input.value));
+    if (valid) filled++;
+    const badge = input.closest('.record-card').querySelector('.record-status');
+    badge.textContent = valid ? '已填写' : '未填写';
+    badge.className = 'record-status ' + (valid ? 'filled' : 'empty');
+  }
+  document.getElementById('recordProgress').innerHTML =
+    `已填写 ${filled} / ${inputs.length} 个账户<progress value="${filled}" max="${inputs.length}"></progress>`;
 }
 
 function changeRecordMonth(delta) {
@@ -513,6 +556,7 @@ function hideKeyboard() {
 }
 
 function updateKbPreview() {
+  if (kbTarget) updateProgress();
   document.getElementById('kbPreview').textContent = kbValue || '0';
 }
 
@@ -524,7 +568,7 @@ function kbInput(ch) {
     updateKbPreview();
     return;
   }
-  if (ch === '.' && kbValue.includes('.')) return;
+  if (kbValue.includes('.') && (ch === '.' || kbValue.split('.')[1].length >= 2)) return;
   if (kbValue === '0' && ch !== '.') kbValue = ch;
   else kbValue += ch;
   if (kbTarget) kbTarget.value = kbValue;

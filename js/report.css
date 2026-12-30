@@ -1,0 +1,89 @@
+.reports, .reports * { box-sizing:border-box }
+.reports { background:#f6f7fb; margin:0; color:#20263b; font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif; font-variant-numeric:tabular-nums; --ink:color-mix(in srgb,var(--accent) 80%,#1e2540); --soft:color-mix(in srgb,var(--bg) 66%,white) }
+.reports .page { width:min(100%,1024px); padding:28px 20px 118px; margin:auto }
+.reports :is(h1,h2,h3,p,fieldset) {margin:0}
+.reports h1 { font-size:24px; letter-spacing:-.5px }
+.reports h2 {font-size:19px}
+.reports h3 {font-size:16px; margin-bottom:12px}
+.reports .row,.reports #actions,.reports header,.reports .comparisons {display:flex; align-items:center; gap:12px; justify-content:space-between}
+.reports header {margin-bottom:20px;flex-wrap:wrap}
+.reports .row span {overflow-wrap:anywhere}
+.reports .row b {flex:none}
+.reports :is(button,.primary) {border:0; border-radius:11px; padding:10px 15px; font:inherit; font-weight:600; color:var(--ink); cursor:pointer; background:white; text-decoration:none}
+.reports button:hover {background:var(--soft)}
+.reports button:disabled {opacity:.45;cursor:default}
+.reports .primary,.reports .primary:hover {background:var(--ink);color:white}
+.reports #actions {justify-content:flex-start; margin:16px 0; flex-wrap:wrap;gap:8px}
+.reports .overview {color:white; background:radial-gradient(ellipse at 100% 100%,#ffffff21,transparent 57%),linear-gradient(115deg,#222640,var(--ink)); padding:26px 30px; border-radius:22px}
+.reports .overview .row,.reports .comparisons,.reports .stats {font-size:13px;color:#ffffffdc;flex-wrap:wrap}
+.reports .headline {font-size:clamp(26px,5vw,42px);font-weight:700;letter-spacing:-1px;overflow-wrap:anywhere}
+.reports .comparisons {justify-content:flex-start;gap:4px 18px}
+.reports .stats {display:grid;grid-template-columns:1.2fr 1fr .65fr;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid #ffffff36}
+.reports .stats b {display:block;font-size:clamp(14px,2vw,20px);color:white;overflow-wrap:anywhere}
+.reports .notice {padding:12px 16px;background:#fff5df;color:#805012;border-radius:12px;margin-top:12px}
+.reports .notice a {color:inherit;font-weight:700}
+.reports .chart-heading {margin:24px 0 14px}
+.reports .ranges,.reports .picker {display:flex;align-items:center;background:white;border-radius:12px;padding:4px}
+.reports .ranges button,.reports .picker button {padding:6px 12px}
+.reports .ranges button[aria-pressed=true] {background:var(--soft)}
+.reports .panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.reports .panel {background:white;border:1px solid #e8eaf2;border-radius:18px;padding:22px;min-width:0;break-inside:avoid}
+.reports .muted,.reports .key,.reports .columns {font-size:13px;color:#606980}
+.reports .plot {display:block;width:100%;font-size:12px;fill:#606980;margin:6px auto 10px}
+.reports .key {display:flex;gap:16px;flex-wrap:wrap}
+.reports .key span {display:flex;align-items:center;gap:6px}
+.reports .key span:before {content:"";display:inline-block;border-radius:4px;width:10px;height:10px;background:var(--swatch)}
+.reports .distribution {display:flex;align-items:center;justify-content:space-around;gap:16px;margin:30px 0}
+.reports .distribution svg {width:38%;fill:#232d47;font-size:12px}
+.reports .distribution .key {flex-direction:column;flex:1}
+.reports .key b {margin-left:auto;color:#232d47;overflow-wrap:anywhere}
+.reports .columns {display:flex;justify-content:space-between;gap:2px;text-align:center;margin:20px 0 12px;font-size:12px}
+.reports .columns>div {flex:1}
+.reports .stack {height:150px;display:flex;flex-direction:column-reverse;overflow:hidden;background:#f5f6fa;border-radius:5px;width:65%;margin:0 auto 6px}
+.reports .bar-item {margin-top:12px;font-size:13px}
+.reports .track {height:7px;border-radius:6px;background:#f0f2f7;margin-top:5px;position:relative}
+.reports .track i {display:block;height:100%;border-radius:6px;position:absolute;background:currentColor}
+.reports .diverge:before {content:"";position:absolute;left:50%;height:13px;top:-3px;border-left:1px solid #afbad0}
+.reports .rise {color:#cf4958}
+.reports .fall {color:#13826b}
+.reports details,.reports .analysis {margin-top:16px}
+.reports summary {cursor:pointer;font-weight:600}
+.reports .table-scroll {overflow:auto}
+.reports table {border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px;margin:12px 0}
+.reports :is(td,th) {padding:10px;border-bottom:1px solid #edf0f5;text-align:right}
+.reports :is(td,th):first-child {text-align:left}
+.reports .analysis {line-height:1.95;overflow-wrap:anywhere;scroll-margin-top:16px;break-inside:auto;font-size:15px}
+.reports .analysis h3 {color:var(--ink);margin:20px 0 6px}
+.reports .analysis p {margin:6px 0}
+.reports dialog {border:none;border-radius:18px;width:min(480px,92vw);max-height:85dvh;padding:24px;color:inherit}
+.reports dialog::backdrop {background:#19203670;backdrop-filter:blur(4px)}
+.reports fieldset {padding:0;border:0;min-width:0}
+.reports label {display:block;margin:18px 0 10px;font-weight:600;overflow-wrap:anywhere}
+.reports textarea {display:block;width:100%;resize:vertical;margin-top:6px;border:1px solid #dce0eb;border-radius:12px;padding:12px;font:400 16px/1.5 system-ui}
+.reports #message {margin:12px 0;color:#91471a}
+.reports #historyList button {width:100%;border-bottom:1px solid #edf0f4}
+@media(max-width:820px) {
+  .reports .panels {grid-template-columns:minmax(0,1fr)}
+  .reports .page {max-width:620px;padding:18px 14px 120px}
+  .reports .panel,.reports .overview {padding:18px}
+  .reports h1 {font-size:20px}
+  .reports header .picker {order:3;width:100%;justify-content:space-between}
+  .reports .picker button {font-size:16px;padding:6px 18px}
+  .reports #actions :is(button,a) {font-size:13px;padding:10px;flex:auto;text-align:center}
+  .reports .stats,.reports .overview .row {font-size:12px}
+  .reports .distribution {gap:10px;margin:22px 0}
+  .reports .distribution .key {font-size:12px}
+}
+@media(max-width:380px) {
+  .reports .distribution {flex-direction:column}
+  .reports .distribution .key {width:100%}
+  .reports .stats {grid-template-columns:1fr 1fr}
+}
+@media print {
+  .reports {print-color-adjust:exact}
+  .reports .page {padding:0}
+  .reports .panels {display:block}
+  .reports .panel {margin:12px auto}
+  .reports .plot {max-width:390px}
+  .reports .distribution svg {max-width:180px}
+}

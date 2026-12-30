@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#F0E9F6">
   <link rel="stylesheet" href="js/theme.css">
   <script src="js/theme.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/chart.min.js"></script>
   <script src="js/supabase.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -631,12 +631,13 @@
     .picker-btn-cancel { background: var(--bg); color: var(--accent); }
     .picker-btn-confirm { background: var(--primary); color: #fff; font-weight: 600; }
   </style>
+  <link rel="stylesheet" href="js/ui.css">
 </head>
 <body>
   <div class="page">
     <!-- 顶部导航 -->
     <div class="top-bar">
-      <a href="index.html" class="back-btn"><i class="fa-solid fa-chevron-left"></i></a>
+      <a href="index.html" class="back-btn">‹</a>
       <span class="top-title">总资产详情</span>
     </div>
 
@@ -647,9 +648,9 @@
         <div id="totalPnl" class="asset-card-pnl"></div>
       </div>
       <div class="asset-month-row">
-        <button class="asset-month-arrow" onclick="changeTotalMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="asset-month-arrow" onclick="changeTotalMonth(-1)">‹</button>
         <span class="asset-month-label" id="totalMonthText" onclick="openTotalMonthPicker()">--</span>
-        <button class="asset-month-arrow" onclick="changeTotalMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        <button class="asset-month-arrow" onclick="changeTotalMonth(1)">›</button>
       </div>
       <div class="asset-card-amount" id="totalAmount">¥0.00</div>
       <div class="asset-card-sub" id="totalSub"></div>
@@ -695,9 +696,9 @@
           </div>
         </div>
         <div class="month-selector">
-          <button class="month-btn" onclick="changeCatMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="month-btn" onclick="changeCatMonth(-1)">‹</button>
           <span class="month-text" id="catMonthText" onclick="showMonthInput('cat')" style="cursor:pointer;">--</span>
-          <button class="month-btn" onclick="changeCatMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="month-btn" onclick="changeCatMonth(1)">›</button>
         </div>
       </div>
       <div id="distContent"></div>
@@ -708,9 +709,9 @@
       <div class="module-header">
         <div class="module-title">负债情况</div>
         <div class="month-selector">
-          <button class="month-btn" onclick="changeLoanMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="month-btn" onclick="changeLoanMonth(-1)">‹</button>
           <span class="month-text" id="loanMonthText" onclick="showMonthInput('loan')" style="cursor:pointer;">--</span>
-          <button class="month-btn" onclick="changeLoanMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="month-btn" onclick="changeLoanMonth(1)">›</button>
         </div>
       </div>
       <div id="loanContent"></div>
@@ -728,9 +729,9 @@
           </div>
         </div>
         <div class="month-selector">
-          <button class="month-btn" onclick="changeAssetMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="month-btn" onclick="changeAssetMonth(-1)">‹</button>
           <span class="month-text" id="assetMonthText" onclick="showMonthInput('asset')" style="cursor:pointer;">--</span>
-          <button class="month-btn" onclick="changeAssetMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="month-btn" onclick="changeAssetMonth(1)">›</button>
         </div>
       </div>
       <div id="vizContent"></div>

@@ -156,9 +156,11 @@
       cursor: pointer;
     }
   </style>
+  <link rel="stylesheet" href="js/ui.css">
 </head>
 <body>
   <div class="auth-card">
+    <img class="brand-mark" src="icon.png" alt="">
     <h1 class="auth-title">资产管理</h1>
     <p class="auth-subtitle">登录以管理您的资产数据</p>
 
@@ -170,7 +172,7 @@
       </div>
       <div class="form-group">
         <label for="loginPassword">密码</label>
-        <input type="password" id="loginPassword" required placeholder="请输入密码" minlength="6">
+        <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="请输入密码" minlength="6">
       </div>
       <div id="loginError" class="auth-error" style="display:none;"></div>
       <button type="submit" class="btn btn-primary">登录</button>
@@ -186,7 +188,7 @@
       </div>
       <div class="form-group">
         <label for="registerPassword">密码</label>
-        <input type="password" id="registerPassword" required placeholder="请输入密码（至少6位）" minlength="6">
+        <input type="password" id="registerPassword" autocomplete="new-password" required placeholder="请输入密码（至少6位）" minlength="6">
       </div>
       <div id="registerError" class="auth-error" style="display:none;"></div>
       <div id="registerSuccess" class="auth-success" style="display:none;"></div>

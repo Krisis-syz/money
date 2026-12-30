@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#F0E9F6">
   <link rel="stylesheet" href="js/theme.css">
   <script src="js/theme.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/chart.min.js"></script>
   <script src="js/supabase.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -303,21 +303,22 @@
 
     .more-btn:active { background: rgba(148,111,178,0.08); }
   </style>
+  <link rel="stylesheet" href="js/ui.css">
 </head>
 <body>
   <div class="page">
     <!-- 顶部导航 -->
     <div class="top-bar">
-      <a href="index.html" class="back-btn"><i class="fa-solid fa-chevron-left"></i></a>
+      <a href="index.html" class="back-btn">‹</a>
       <span class="top-title" id="topTitle">资产详情</span>
     </div>
 
     <!-- 资产卡片 -->
     <div class="asset-card" id="assetCard">
       <div class="asset-month-row">
-        <button class="asset-month-arrow" onclick="changeDetailMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="asset-month-arrow" onclick="changeDetailMonth(-1)">‹</button>
         <span class="asset-month-label" id="assetLabel" onclick="openDetailMonthPicker()">--</span>
-        <button class="asset-month-arrow" onclick="changeDetailMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        <button class="asset-month-arrow" onclick="changeDetailMonth(1)">›</button>
       </div>
       <div class="asset-card-top">
         <div class="asset-card-name" id="assetName">--</div>

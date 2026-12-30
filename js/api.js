@@ -132,9 +132,20 @@ const fundApi = {
   getAllRecords: async () => {
     const sb = getSupabase();
     const user = await getCurrentUser();
-    const { data, error } = await sb.from('fund_records').select('year_month, amount, source_id, fund_sources(name)').eq('user_id', user.id).order('year_month', { ascending: true });
-    if (error) throw error;
-    return (data || []).map(r => ({ yearMonth: r.year_month, amount: r.amount, sourceId: r.source_id, sourceName: r.fund_sources?.name || '未知' }));
+    const records = [];
+    const pageSize = 500;
+    for (let start = 0; ; start += pageSize) {
+      const { data, error } = await sb.from('fund_records')
+        .select('year_month, amount, source_id, fund_sources(name)').eq('user_id', user.id)
+        .order('year_month', { ascending: true }).order('source_id', { ascending: true })
+        .range(start, start + pageSize - 1);
+      if (error) throw error;
+      for (const row of data || []) {
+        records.push({ yearMonth: row.year_month, amount: row.amount == null ? null : Number(row.amount),
+          sourceId: row.source_id, sourceName: row.fund_sources?.name || '未知' });
+      }
+      if (!data || data.length < pageSize) return records;
+    }
   },
 
   checkMonthRecorded: async (yearMonth) => {
@@ -156,7 +167,7 @@ const fundApi = {
   getReports: async () => {
     const sb = getSupabase();
     const user = await getCurrentUser();
-    const { data, error } = await sb.from('fund_reports').select('*').eq('user_id', user.id).order('year_month', { ascending: false });
+    const { data, error } = await sb.from('fund_reports').select('year_month, created_at').eq('user_id', user.id).order('year_month', { ascending: false });
     if (error) throw error;
     return data || [];
   },

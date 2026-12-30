@@ -17,10 +17,10 @@
 @keyframes mpUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
 #mp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-shrink:0;}
 #mp-title{font-size:.95rem;font-weight:600;color:#2d2d3a;}
-#mp-close{width:30px;height:30px;border:none;border-radius:50%;background:#f2edf7;color:#946FB2;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+#mp-close{width:30px;height:30px;border:none;border-radius:50%;background:var(--bg);color:var(--accent);font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 #mp-list{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;padding:2px 0 8px;position:relative;scroll-behavior:smooth;}
 .mp-item{padding:11px 14px;border-radius:12px;font-size:.9rem;color:#2d2d3a;cursor:pointer;text-align:center;}
-.mp-item.active{background:#946FB2;color:#fff;font-weight:600;}
+.mp-item.active{background:var(--accent);color:#fff;font-weight:600;}
 .mp-item:active{background:#e9dff2;}
 `;
     document.head.appendChild(style);
