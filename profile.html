@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" href="icon.png" type="image/png">
   <meta name="theme-color" content="#F0E9F6">
   <link rel="stylesheet" href="js/theme.css">
@@ -42,33 +41,43 @@
     }
 
     .profile-card {
-      background: rgba(var(--primary-rgb), 0.65);
-      border: 1.5px solid rgba(255,255,255,0.3);
-      border-radius: 20px;
       padding: 24px 20px;
+      margin-bottom: 20px;
+      border-radius: 20px;
+      background: #282b47;
+      background: linear-gradient(115deg, #222640, var(--ink));
       color: #fff;
       text-align: center;
-      margin-bottom: 20px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
     }
 
     .profile-avatar {
       width: 60px;
       height: 60px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff;
+      color: #282b47;
+      color: var(--ink);
       font-size: 1.5rem;
       font-weight: 700;
     }
 
     .profile-email {
-      font-size: 0.9rem;
-      opacity: 0.9;
+      font-size: 0.95rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .menu-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .menu-card {
@@ -136,11 +145,13 @@
     .logout-btn:active { background: #fef2f2; }
 
     .version {
-      text-align: center;
-      color: var(--accent);
-      opacity: 0.45;
-      font-size: 0.75rem;
-      margin-top: 30px;
+      display: block;
+      margin: 20px auto 0;
+      padding: 10px 16px;
+      background: transparent;
+      border: 0;
+      color: #606980;
+      font: 500 0.83rem/1.6 system-ui;
       cursor: pointer;
     }
     .version:active { color: var(--primary); }
@@ -421,63 +432,10 @@
 
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-radius: 20px 20px 0 0;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 100;
-      box-shadow: 0 -2px 20px rgba(0,0,0,0.06);
-      max-width: 480px;
-      margin: 0 auto;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      text-decoration: none;
-      color: #b0b0b8;
-      font-size: 0.65rem;
-      font-weight: 500;
-      padding: 4px 12px;
-      transition: color 0.2s;
-      cursor: pointer;
-    }
-
-    .nav-item i { font-size: 1.15rem; }
-    .nav-item.active { color: var(--primary); }
-    .nav-item.active i { color: var(--primary); }
-
-    .nav-add-btn {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--primary);
-      border: none;
-      color: #fff;
-      font-size: 1.2rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 2px 12px rgba(148,111,178,0.4);
-      margin-top: -20px;
-      transition: transform 0.2s;
-    }
-
-    .nav-add-btn:active { transform: scale(0.9); }
   </style>
-  <link rel="stylesheet" href="js/ui.css">
+  <link rel="stylesheet" href="js/ui.css?v=1.4.0">
 </head>
-<body>
+<body class="with-nav">
   <div class="page">
     <div class="profile-card">
       <div class="profile-avatar" id="avatar">-</div>
@@ -487,35 +445,35 @@
     <div class="menu-card">
       <div class="menu-item" onclick="showNoteModal()">
         <div class="menu-icon menu-icon-primary">
-          <i class="fa-solid fa-pen-to-square"></i>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H4v16h16v-8M10 14l1-4 8-8 3 3-8 8-4 1Z"/></svg>
         </div>
         <div class="menu-text">添加备注</div>
         <div class="menu-arrow">›</div>
       </div>
       <div class="menu-item" onclick="showThemeModal()">
         <div class="menu-icon menu-icon-primary">
-          <i class="fa-solid fa-palette"></i>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c3 0 1-3 2-4s7 1 7-5a9 9 0 0 0-9-9ZM7 12h.1M10 8h.1M15 8h.1M17 12h.1"/></svg>
         </div>
         <div class="menu-text">主题换肤</div>
         <div class="menu-arrow">›</div>
       </div>
       <div class="menu-item" onclick="showExportModal()">
         <div class="menu-icon menu-icon-primary">
-          <i class="fa-solid fa-download"></i>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
         </div>
         <div class="menu-text">数据导出</div>
         <div class="menu-arrow">›</div>
       </div>
       <div class="menu-item" onclick="handleLogout()">
         <div class="menu-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;">
-          <i class="fa-solid fa-right-from-bracket"></i>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m0-8h11m-5-5 5 5-5 5"/></svg>
         </div>
         <div class="menu-text" style="color:#ef4444;">退出登录</div>
         <div class="menu-arrow">›</div>
       </div>
     </div>
 
-    <div class="version" onclick="showVersionModal()">Budget&nbsp;&nbsp;v1.3.2</div>
+    <button class="version" type="button" onclick="showVersionModal()">Budget v1.4.0 · 版本更新 ›</button>
   </div>
 
   <!-- 备注弹窗 -->
@@ -535,6 +493,17 @@
     <div class="modal-box">
       <div class="modal-title">版本历史</div>
       <ul class="version-list">
+        <li class="version-item">
+          <div class="version-head">
+            <span class="version-tag">v1.4.0</span>
+            <span class="version-date">2026-12-30</span>
+          </div>
+          <ul class="version-changes">
+            <li>首页新增资产配置条，记录页显示填写进度。</li>
+            <li>AI 月报新增六类图表，突出关键数字和下月清单，支持快照与离线导出。</li>
+            <li>统一手机底部导航位置，修复「我的」头像和邮箱显示空白。</li>
+          </ul>
+        </li>
         <li class="version-item">
           <div class="version-head">
             <span class="version-tag">v1.3.2</span>
@@ -698,12 +667,14 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       await waitForSupabase();
-      if (!(await requireAuth())) return;
       const user = await getCurrentUser();
-      if (user) {
-        document.getElementById('email').textContent = user.email;
-        document.getElementById('avatar').textContent = user.email.charAt(0).toUpperCase();
+      if (!user) {
+        location.replace('login.html');
+        return;
       }
+      const label = user.email?.trim() || '我的账户';
+      document.getElementById('email').textContent = label;
+      document.getElementById('avatar').textContent = label.charAt(0).toUpperCase();
       try { userNote = await fundApi.getNote(); } catch (e) {}
     });
 
@@ -779,14 +750,14 @@
       list.innerHTML = Object.entries(THEMES).map(([key, theme]) => `
         <div class="theme-item ${currentTheme === key ? 'active' : ''}" onclick="selectTheme('${key}')">
           <div class="theme-color" style="background:${theme.primary};">
-            <i class="fa-solid fa-check" style="display:${currentTheme === key ? 'block' : 'none'}"></i>
+            <span style="display:${currentTheme === key ? 'block' : 'none'}">✓</span>
           </div>
           <div class="theme-info">
             <div class="theme-name">${theme.name}</div>
             <div class="theme-desc">${theme.desc}</div>
           </div>
           <div class="theme-check">
-            <i class="fa-solid fa-check" style="font-size:0.7rem;display:${currentTheme === key ? 'block' : 'none'}"></i>
+            <span style="font-size:0.7rem;display:${currentTheme === key ? 'block' : 'none'}">✓</span>
           </div>
         </div>
       `).join('');

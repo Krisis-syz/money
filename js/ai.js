@@ -134,7 +134,8 @@
         button.onclick = () => {
           byId('archive').close();
           select(button.dataset.month);
-          window.scrollTo(0, 0);
+          document.querySelector('.page').scrollIntoView({ block: 'start' });
+          document.querySelector('.page').scrollTop = 0;
         };
       }
     } catch {
