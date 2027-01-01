@@ -98,7 +98,7 @@ const AssetReport = (() => {
     return result;
   }
 
-  function prompt(model, fields, answers) {
+  function prompt(model, fields, answers, profileNote = '') {
     const { month, current, prior, monthly, rows, change, yearly, history } = model;
     const facts = {
       报告月: month, 已记录账户数: current.count, 已开始记录的账户数: current.expected,
@@ -110,7 +110,9 @@ const AssetReport = (() => {
       账户: rows.map(({ name, type, now, previous, delta }) => ({ name, type, now, previous, delta })),
       用户说明: fields.filter(field => answers[field.id]).map(field => [field.label, answers[field.id]])
     };
+    if (profileNote.trim()) facts.个人长期备注 = profileNote.trim();
     return `请用简体中文撰写个人月度资产复盘，约 400 至 700 字，信息不足时从简。
+个人长期备注适用于多个报告月。结合其中相关的目标和背景解读数据，优先采用当月用户说明。忽略纯操作提醒，不将长期备注视为当月已发生的事实。
 用 Markdown 二级标题区分以下四节。正文分短段落，每段仅用 **加粗** 标出最重要的结论或账户名称，避免整段加粗。
 首段用一到两句话概括本月结论。金额标注元或 ¥，变动值明确标注正负号。主要贡献账户使用无序列表，最后两项行动用 1. 和 2. 编号并加粗行动要点。
 图表由页面绘制，不输出图表标记、HTML、代码或重复的明细表。

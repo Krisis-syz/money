@@ -101,9 +101,13 @@
     const submit = byId('submit');
     byId('inputs').disabled = true;
     submit.textContent = '生成中…';
-    byId('message').textContent = '正在分析账户变化，请保持页面打开。';
+    byId('message').textContent = '正在读取「我的」备注…';
     try {
-      const result = await fundApi.generateReport(AssetReport.prompt(model, fields, answers));
+      const profileNote = await fundApi.getNote().catch(() => {
+        throw new Error('「我的」备注读取失败，请重试。');
+      });
+      byId('message').textContent = '正在分析账户变化，请保持页面打开。';
+      const result = await fundApi.generateReport(AssetReport.prompt(model, fields, answers, profileNote));
       const content = typeof result?.reportText === 'string' ? result.reportText.trim() : '';
       if (!AssetReport.markdown(content)) throw new Error('未收到有效的报告正文');
       await fundApi.saveReport(date, fields, payload, content, 'completed');

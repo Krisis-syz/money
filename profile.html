@@ -480,7 +480,8 @@
   <div class="modal-overlay" id="noteModal">
     <div class="modal-box">
       <div class="modal-title">添加备注</div>
-      <textarea class="note-textarea" id="noteInput" rows="4" placeholder="输入保存记录时的确认提示文本..."></textarea>
+      <textarea class="note-textarea" id="noteInput" rows="4" placeholder="例如每月储蓄目标、长期计划或记账提醒" aria-describedby="noteHelp"></textarea>
+      <p id="noteHelp" style="font-size:0.82rem;line-height:1.6;color:#606980;margin-bottom:14px">保存记录时会显示这条备注。每次生成或重新生成月报时，AI 也会收到这条备注。请勿填写敏感信息。</p>
       <div class="modal-btns">
         <button class="modal-btn modal-btn-cancel" onclick="hideNoteModal()">取消</button>
         <button class="modal-btn modal-btn-confirm" onclick="saveNote()">保存</button>
