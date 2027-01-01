@@ -1,14 +1,18 @@
 const ReportView = (()=>{
   const { escape, money, signed, percent, ratio, categories, tone, markdown, analyze } = AssetReport;
   function trend(history, series, label) {
-    const values = series.flatMap(item => item.values).filter(value => value != null);
+    const values = series.filter(item => !item.isRate).flatMap(item => item.values).filter(value => value != null);
     if (!values.length) return '<p class="muted">暂无完整月份数据</p>';
     const floor = Math.min(...values);
     const ceiling = Math.max(...values);
     const span = ceiling - floor || Math.max(1, Math.abs(ceiling) * .1);
     const min = floor >= 0 ? Math.max(0, floor - span * .1) : floor - span * .1;
     const max = ceiling + span * .1;
-    const position = index => 63 + index * 324 / (history.length - 1);
+    const rateSeries = series.find(item => item.isRate);
+    const rates = rateSeries?.values.filter(value => value != null) || [];
+    const rateStep = Math.ceil(Math.max(1, ...rates) * 10 / 3) / 10;
+    const right = rateSeries ? 342 : 387;
+    const position = index => 63 + index * (right - 63) / (history.length - 1);
     const height = value => 155 - (value - min) / (max - min) * 140;
     const compact = value => {
       if (Math.abs(value) >= 1e8 && span >= 1e6) return +(value / 1e8).toFixed(2) + '亿';
@@ -18,16 +22,21 @@ const ReportView = (()=>{
     const grid = Array.from({ length: 4 }, (_, index) => {
       const value = min + (max - min) * index / 3;
       const label = String(compact(value));
-      return `<path d="M63 ${height(value)}H390" stroke="#e5e7ef" stroke-dasharray="4 4"/>
+      const rateLabel = percent(+(rateStep * index).toFixed(1));
+      const tick = rates.length ? `<text x="${right + 8}" y="${height(value) + 4}" fill="${rateSeries.color}"
+        font-size="${Math.min(12, 78 / rateLabel.length)}">${rateLabel}</text>` : '';
+      return `${tick}<path d="M63 ${height(value)}H${right + 3}" stroke="#e5e7ef" stroke-dasharray="4 4"/>
         <text x="55" y="${height(value) + 4}" text-anchor="end" font-size="${Math.min(12, 84 / label.length)}">${label}</text>`;
     }).join('');
     const labels = history.map(({ date }, index) => `<text x="${position(index)}" y="179" text-anchor="middle">${date.slice(5)}</text>`).join('');
-    const paths = series.map(({ values, color, name }, order) => {
+    const paths = series.map(({ values, color, name, isRate }, order) => {
+      const yPosition = isRate ? value => 155 - value / (3 * rateStep) * 140 : height;
+      const format = isRate ? percent : money;
       const line = values.map((value, index) => value == null ? '' :
-        `${values[index - 1] == null ? 'M' : 'L'}${position(index)} ${height(value)}`).join(' ');
+        `${values[index - 1] == null ? 'M' : 'L'}${position(index)} ${yPosition(value)}`).join(' ');
       const dots = values.map((value, index) => value == null ? '' :
-        `<circle cx="${position(index)}" cy="${height(value)}" r="3.6" fill="white" stroke="${color}" stroke-width="2">
-          <title>${history[index].date} · ${escape(name)} ${money(value)}</title></circle>`).join('');
+        `<circle cx="${position(index)}" cy="${yPosition(value)}" r="${isRate ? 2.5 : 3.6}" fill="${isRate ? color : 'white'}" stroke="${color}" stroke-width="2">
+          <title>${history[index].date} · ${escape(name)} ${format(value)}</title></circle>`).join('');
       return `<path d="${line}" fill="none" stroke="${color}" stroke-width="${order ? 3 : 2.5}" stroke-linejoin="round"/>${dots}`;
     }).join('');
     return `<div class="key">${series.map(item => `<span style="--swatch:${item.color}">${escape(item.name)}</span>`).join('')}</div>
@@ -98,8 +107,11 @@ const ReportView = (()=>{
         <section class="panel"><h3>配置变化</h3><div class="key">${allocation.map(item =>
           `<span style="--swatch:${item.color}">${item.name}</span>`).join('')}</div><div class="columns">${columns}</div>
           <p class="muted">每列为当月各类资产占比，空列表示无法计算</p></section>
-        <section class="panel"><h3>负债走势</h3>${trend(periods, [series('负债余额', 'debt', '#d48a42')], '负债走势')}
-          <p class="muted">负债率 = 负债余额 ÷ 总资产</p></section>
+        <section class="panel"><h3>负债走势</h3>${trend(periods, [
+          series('负债余额（左轴）', 'debt', '#d48a42'),
+          { ...series('负债率（右轴）', 'leverage', '#4861b5'), isRate: true }
+        ], '负债余额（左轴，元）与负债率（右轴，百分比）')}
+          <p class="muted">负债率 = 负债余额 ÷ 总资产 × 100%${periods.some(item => item.complete && item.leverage == null) ? '。总资产不大于零时，负债率留空。' : ''}</p></section>
         <section class="panel"><h3>净资产变动贡献${changed.length > 6 ? ' · 前六项' : ''}</h3><p class="muted">按变动绝对值排序 · 还款计为正贡献</p>
           ${changed.slice(0, 6).map(row => `<div class="bar-item"><div class="row"><span>${escape(row.name)}</span>
             <b class="${tone(row.delta)}">${signed(row.delta)}</b></div><div class="track diverge"><i class="${tone(row.delta)}"
